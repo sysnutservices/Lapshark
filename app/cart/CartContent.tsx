@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useCart, cartItemKey } from "@/context/CartContext";
 import { useStore } from "@/context/StoreContext";
-import { priceCartItem, getShippingCost, SHIPPING_THRESHOLD } from "@/lib/pricing";
+import { priceCartItem, getShippingCost, getCodAdvance, SHIPPING_THRESHOLD } from "@/lib/pricing";
 import { ProductPromotionBadge } from "@/components/ecommerce/ProductPromotionBadge";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -52,6 +52,7 @@ export default function CartContent() {
         !overStock(i) ? null : (i.liveStock ?? 0) <= 0 ? "Out of stock — please remove to continue" : `Only ${i.liveStock} left — reduce quantity to continue`;
     const hasStockIssue = pricedCart.some(overStock);
     const finalTotal = totalPrice + shippingCost;
+    const codAdvance = getCodAdvance(pricedCart);
     const handleLoginSuccess = async () => {
         setShowLogin(false);
     };
@@ -366,8 +367,8 @@ export default function CartContent() {
                                                 Cash on Delivery across India
                                             </h4>
                                             <p className="text-xs text-slate-500">
-                                                {finalTotal > STORE_POLICIES.codAdvanceAmount
-                                                    ? `₹${STORE_POLICIES.codAdvanceAmount} advance to confirm, rest on delivery`
+                                                {finalTotal > codAdvance
+                                                    ? `₹${codAdvance.toLocaleString("en-IN")} advance to confirm (₹${STORE_POLICIES.codAdvancePerUnit} per item), rest on delivery`
                                                     : "Pay in full on delivery"}
                                             </p>
                                         </div>

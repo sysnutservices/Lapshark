@@ -14,7 +14,7 @@ import confetti from "canvas-confetti"
 import { CheckoutLogin } from '@/components/LoginComponent';
 import { trackEvent, generateEventId, trackPurchaseConversion } from '@/lib/analytics';
 import { STORE_POLICIES, isCodPincode } from '@/lib/policies';
-import { priceCartItem, getShippingCost } from '@/lib/pricing';
+import { priceCartItem, getShippingCost, getCodAdvance } from '@/lib/pricing';
 import { ProductPromotionBadge } from '@/components/ecommerce/ProductPromotionBadge';
 import { loadRazorpayScript, openRazorpayCheckout, unverifiedPaymentText } from '@/lib/razorpayCheckout';
 import { referralForCheckout } from '@/lib/referral';
@@ -92,11 +92,11 @@ export default function CheckoutContent() {
         setPaymentMethod(method);
         trackEvent("add_payment_info", { paymentMethod: method });
     };
-    // The server (orderController's COD_ADVANCE_AMOUNT) is what actually
+    // ₹500 per unit. The server (utils/codAdvance.ts) is what actually
     // decides the charged amount — this is only for the pre-payment
-    // label/summary. Reads STORE_POLICIES instead of its own hardcoded copy
-    // so there's one frontend source instead of two that can drift.
-    const COD_ADVANCE_AMOUNT = STORE_POLICIES.codAdvanceAmount;
+    // label/summary.
+    const codAdvance = getCodAdvance(finalCart);
+    const codUnits = finalCart.reduce((sum, i) => sum + i.quantity, 0);
 
     // Pincode check against the courier (Delhivery) — pure checkout UX guardrail (fails open on
     // any error/pincode format the backend rejects), not the actual gate on
@@ -246,9 +246,9 @@ export default function CheckoutContent() {
     // What Razorpay actually charges right now: the full total for online
     // payment, or just the advance for COD (full total if the order's too
     // small to leave anything meaningful for COD — mirrors the server guard).
-    const isCODEligible = finalTotal > COD_ADVANCE_AMOUNT;
-    const payNowAmount = paymentMethod === 'COD' && isCODEligible ? COD_ADVANCE_AMOUNT : finalTotal;
-    const codBalance = paymentMethod === 'COD' && isCODEligible ? finalTotal - COD_ADVANCE_AMOUNT : 0;
+    const isCODEligible = finalTotal > codAdvance;
+    const payNowAmount = paymentMethod === 'COD' && isCODEligible ? codAdvance : finalTotal;
+    const codBalance = paymentMethod === 'COD' && isCODEligible ? finalTotal - codAdvance : 0;
 
     const MySwal = withReactContent(Swal);
 
@@ -703,13 +703,13 @@ export default function CheckoutContent() {
                                         <span className="text-xs text-slate-500">
                                             {!codAllowed
                                                 ? (codChecking ? 'Checking your pincode…' : 'Not available for this pincode')
-                                                : isCODEligible ? `₹${COD_ADVANCE_AMOUNT} advance now, rest on delivery` : 'Full amount now (order too small for COD)'}
+                                                : isCODEligible ? `₹${codAdvance.toLocaleString('en-IN')} advance now, rest on delivery` : 'Full amount now (order too small for COD)'}
                                         </span>
                                     </button>
                                 </div>
                                 {paymentMethod === 'COD' && isCODEligible && (
                                     <div className="mx-6 md:mx-8 mb-6 -mt-2 bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-xl px-4 py-3">
-                                        Pay <span className="font-bold">₹{COD_ADVANCE_AMOUNT}</span> now to confirm this order. The remaining <span className="font-bold">₹{codBalance.toLocaleString('en-IN')}</span> is collected by the courier on delivery.
+                                        Pay <span className="font-bold">₹{codAdvance.toLocaleString('en-IN')}</span> now to confirm this order{codUnits > 1 ? ` (₹${STORE_POLICIES.codAdvancePerUnit} × ${codUnits} items)` : ''}. The remaining <span className="font-bold">₹{codBalance.toLocaleString('en-IN')}</span> is collected by the courier on delivery.
                                     </div>
                                 )}
                             </section>

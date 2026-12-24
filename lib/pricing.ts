@@ -1,4 +1,5 @@
 import { CartItem, Product } from "@/types";
+import { STORE_POLICIES } from "@/lib/policies";
 
 // Frontend mirror of lapshark_backend/src/utils/pricing.ts's
 // calculateProductPrice — this is for DISPLAY only (product card, product
@@ -144,4 +145,11 @@ export const SHIPPING_THRESHOLD = 10000;
 export const SHIPPING_FLAT_RATE = 500;
 export function getShippingCost(itemSubtotal: number): number {
   return itemSubtotal > SHIPPING_THRESHOLD ? 0 : SHIPPING_FLAT_RATE;
+}
+
+// ---- COD advance ----
+// ₹500 for every unit in the cart. Display copy, like shipping above: the
+// backend's utils/codAdvance.ts is what's actually charged. Keep in sync.
+export function getCodAdvance(items: { quantity: number }[]): number {
+  return items.reduce((sum, i) => sum + i.quantity, 0) * STORE_POLICIES.codAdvancePerUnit;
 }

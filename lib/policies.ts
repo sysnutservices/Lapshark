@@ -48,7 +48,10 @@ export const STORE_POLICIES = {
   // offered for the address, and the backend's createOrder re-checks it.
   // Copy must not promise every pincode: some are prepaid-only.
   codAvailable: true,
-  codAdvanceAmount: 500,
+  // Per unit ordered, not per order: 5 laptops = ₹2,500 (owner decision,
+  // 2026-12-24). For a cart's actual advance use getCodAdvance in
+  // lib/pricing.ts; the backend's utils/codAdvance.ts is what's charged.
+  codAdvancePerUnit: 500,
   codCoverageLabel: "across India, on pincodes where our courier collects cash",
 
   // Bangalore-only delivery speed, confirmed by the business owner on

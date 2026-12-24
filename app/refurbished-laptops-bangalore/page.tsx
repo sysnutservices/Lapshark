@@ -127,7 +127,7 @@ const BUYER_GUIDE = [
 
 const emiMin = EMI_TENURE_OPTIONS_MONTHS[0];
 const emiMax = EMI_TENURE_OPTIONS_MONTHS[EMI_TENURE_OPTIONS_MONTHS.length - 1];
-const codLabel = `cash on delivery (₹${STORE_POLICIES.codAdvanceAmount} advance, rest on delivery)`;
+const codLabel = `cash on delivery (₹${STORE_POLICIES.codAdvancePerUnit} advance per laptop, rest on delivery)`;
 
 // "2 Hours" -> "2-hour", so it reads as an adjective in running copy.
 const batteryBackupAdjective = STORE_POLICIES.batteryBackupLabel.replace(/\s*hours?$/i, "-hour");
@@ -209,7 +209,7 @@ function getFaqs({ from, workstationFrom }: { from: number | null; workstationFr
         },
         {
             question: "Do you deliver in Bangalore, and how fast?",
-            answer: `${STORE_POLICIES.bangaloreDeliveryLabel}. Cash on delivery is available with a ₹${STORE_POLICIES.codAdvanceAmount} advance, and the rest is paid on delivery.`,
+            answer: `${STORE_POLICIES.bangaloreDeliveryLabel}. Cash on delivery is available with a ₹${STORE_POLICIES.codAdvancePerUnit} advance per laptop, and the rest is paid on delivery.`,
         },
         {
             question: "Do you offer EMI?",

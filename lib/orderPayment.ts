@@ -25,7 +25,7 @@ export function isRecovered(o: Order): boolean {
 }
 
 // paymentStatus is 'Paid' for both a prepaid order and a COD order whose
-// ₹500 advance went through — split those so admins can tell at a glance
+// advance went through — split those so admins can tell at a glance
 // whether cash is still owed. Shared by the admin orders page and dashboard.
 export function getPaymentLabel(o: Order): string {
   if (isAbandoned(o)) return "Abandoned";
