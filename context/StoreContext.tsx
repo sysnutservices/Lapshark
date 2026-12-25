@@ -131,7 +131,11 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
                 .get("/blogs/all", { headers: { Authorization: `Bearer ${token}` } })
                 .catch(() => api.get("/blogs").catch(() => ({ data: [] })))
             : api.get("/blogs").catch(() => ({ data: [] })),
-          api.get("/site-config").catch(() => ({ data: null })),
+          // Same caching trap as /products above: the public route is served
+          // stale from the browser cache for minutes, so a hero slide saved in
+          // the Site Editor vanished on refresh, and saving again from that old
+          // copy overwrote the new one. The admin route isn't cached.
+          api.get(isAdminRoute ? `/admin/site-config?_=${Date.now()}` : "/site-config").catch(() => ({ data: null })),
           customerOrdersPromise,
           // Both /orders and /coupons are protect+admin on the backend, same
           // as /users just below — these two were missing the Authorization
@@ -419,7 +423,8 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
   // ------------------------
   const updateSiteConfig = async (config: SiteConfig) => {
     const token = typeof window !== 'undefined' ? localStorage.getItem("token") : null;
-    if (!token) return;
+    // Throw, don't return: callers show "saved" when this resolves.
+    if (!token) throw new Error("Not logged in");
     const res = await api.put("/admin/site-config", config, {
       headers: {
         Authorization: `Bearer ${token}`,
