@@ -1,6 +1,7 @@
 ﻿"use client";
 
-import Image from "next/image";
+import { useEffect, useState } from "react";
+import { getImageProps } from "next/image";
 import Link from "next/link";
 import { useReducedMotion } from "motion/react";
 import Autoplay from "embla-carousel-autoplay";
@@ -50,8 +51,60 @@ const HERO_SLIDES = [
     },
 ];
 
+// Each device downloads only its own banner. This used to be three <Image>s
+// per slide toggled with CSS, and `priority` preloaded all three on every
+// device: phones also fetched the tablet and desktop banners before paint.
+// The media queries match the md/lg breakpoints used for the aspect ratio.
+const MOBILE = "(max-width: 767px)";
+const TABLET = "(min-width: 768px) and (max-width: 1023px)";
+const DESKTOP = "(min-width: 1024px)";
+// 3x phone screens get a 2x image (828px instead of 1200px): no visible
+// difference at that density, about 40% fewer bytes.
+const MOBILE_SIZES = "(min-resolution: 2.5dppx) 67vw, 100vw";
+
+const imageProps = (src: string, sizes: string) => getImageProps({ src, alt: "", fill: true, sizes }).props;
+
+function HeroPicture({ slide, index, eager }: { slide: HeroSlide; index: number; eager: boolean }) {
+    const first = index === 0;
+    const sources = [
+        { media: MOBILE, ...imageProps(slide.imageMobile, MOBILE_SIZES) },
+        { media: TABLET, ...imageProps(slide.imageTablet, "100vw") },
+    ];
+    const desktop = imageProps(slide.imageDesktop, "100vw");
+    return (
+        <>
+            {/* React moves these into <head>; `media` keeps it to one per device. */}
+            {first && [...sources, { media: DESKTOP, ...desktop }].map(({ media, srcSet, sizes }) => (
+                <link key={media} rel="preload" as="image" media={media} imageSrcSet={srcSet} imageSizes={sizes} fetchPriority="high" />
+            ))}
+            <picture>
+                {sources.map(({ media, srcSet, sizes }) => (
+                    <source key={media} media={media} srcSet={srcSet} sizes={sizes} />
+                ))}
+                <img
+                    {...desktop}
+                    alt={`Lapshark laptop sale banner ${index + 1}`}
+                    loading={eager ? "eager" : "lazy"}
+                    fetchPriority={first ? "high" : "low"}
+                    className="object-cover"
+                />
+            </picture>
+        </>
+    );
+}
+
 export default function HeroSection({ hero }: { hero?: HeroData }) {
     const shouldReduceMotion = useReducedMotion();
+
+    // Later slides wait until the page has finished loading, then download in
+    // the background so they're ready before the carousel turns to them.
+    const [pageLoaded, setPageLoaded] = useState(false);
+    useEffect(() => {
+        const done = () => setPageLoaded(true);
+        if (document.readyState === "complete") return done();
+        window.addEventListener("load", done, { once: true });
+        return () => window.removeEventListener("load", done);
+    }, []);
 
     // Site Editor > Hero Section lets admins set banners from the dashboard;
     // use those when configured, and only fall back to the hardcoded campaign
@@ -96,46 +149,8 @@ export default function HeroSection({ hero }: { hero?: HeroData }) {
                     {slides.map((slide, i) => (
                         <CarouselItem key={i} className="pl-0">
                             <Link href={slide.href || "/products"} className="block w-full cursor-pointer">
-                                {/* Mobile */}
-                                <div className="relative aspect-square block w-full md:hidden">
-                                    <Image
-                                        src={slide.imageMobile}
-                                        alt={`Lapshark laptop sale banner ${i + 1}`}
-                                        fill
-                                        sizes="100vw"
-                                        priority={i === 0}
-                                        fetchPriority={i === 0 ? "high" : undefined}
-                                        className="object-cover"
-                                    />
-                                </div>
-
-                                {/* Tablet */}
-                                <div className="relative aspect-square hidden w-full md:block lg:hidden">
-                                    <Image
-                                        src={slide.imageTablet}
-                                        alt={`Lapshark laptop sale banner ${i + 1}`}
-                                        fill
-                                        sizes="100vw"
-                                        priority={i === 0}
-                                        fetchPriority={i === 0 ? "high" : undefined}
-                                        className="object-cover"
-                                    />
-                                </div>
-
-                                {/* Desktop */}
-                                <div className="relative hidden aspect-3/1 w-full lg:block">
-                                    <Image
-                                        src={slide.imageDesktop}
-                                        alt={`Lapshark laptop sale banner ${i + 1}`}
-                                        fill
-                                        // Desktop viewports only, so don't let mobile
-                                        // request a full-width variant of a banner it
-                                        // never displays.
-                                        sizes="(max-width: 1023px) 1px, 100vw"
-                                        priority={i === 0}
-                                        fetchPriority={i === 0 ? "high" : undefined}
-                                        className="object-cover"
-                                    />
+                                <div className="relative aspect-square w-full lg:aspect-3/1">
+                                    <HeroPicture slide={slide} index={i} eager={i === 0 || pageLoaded} />
                                 </div>
                             </Link>
                         </CarouselItem>
